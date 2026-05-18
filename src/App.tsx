@@ -159,6 +159,7 @@ type RevisionTopic = {
   nextRevisionDue: string;
   confidence: "Low" | "Medium" | "High";
   retentionCount: number; // counts successful retention intervals
+  historyBackup?: { lastRevised: string; nextRevisionDue: string; retentionCount: number };
 };
 
 type PDFAnnotation = {
@@ -564,7 +565,7 @@ export default function App() {
   const [newRevTopic, setNewRevTopic] = useState({ title: "", subject: customCategories[0] || "Polity & Governance", confidence: "Medium" as const });
   const [newCategoryInput, setNewCategoryInput] = useState("");
   const [editingRevId, setEditingRevId] = useState<string | null>(null);
-  const [revEditForm, setRevEditForm] = useState<{ title: string; subject: string; confidence: "Low" | "Medium" | "High" }>({ title: "", subject: "", confidence: "Medium" });
+  const [revEditForm, setRevEditForm] = useState<{ title: string; subject: string; confidence: "Low" | "Medium" | "High"; nextRevisionDue: string }>({ title: "", subject: "", confidence: "Medium", nextRevisionDue: today });
   
   // Multi-filter minimized states
   const [isFilterBarExpanded, setIsFilterBarExpanded] = useState(false);
@@ -938,17 +939,34 @@ export default function App() {
   function markRevised(id: string) {
     setRevisionTopics(prev => prev.map(t => {
       if (t.id === id) {
+        const backup = { lastRevised: t.lastRevised, nextRevisionDue: t.nextRevisionDue, retentionCount: t.retentionCount };
         const intervalDays = t.confidence === "High" ? 14 : t.confidence === "Medium" ? 7 : 3;
         return {
           ...t,
           lastRevised: today,
           nextRevisionDue: new Date(Date.now() + 86400000 * intervalDays).toISOString().slice(0, 10),
-          retentionCount: t.retentionCount + 1
+          retentionCount: (t.retentionCount || 0) + 1,
+          historyBackup: backup
         };
       }
       return t;
     }));
-    alert("Topic successfully marked as revised! Next sprint updated.");
+  }
+
+  function undoMarkRevised(id: string) {
+    setRevisionTopics(prev => prev.map(t => {
+      if (t.id === id && t.historyBackup) {
+        return {
+          ...t,
+          lastRevised: t.historyBackup.lastRevised,
+          nextRevisionDue: t.historyBackup.nextRevisionDue,
+          retentionCount: t.historyBackup.retentionCount,
+          historyBackup: undefined
+        };
+      }
+      return t;
+    }));
+    alert("Undo successful: Restored previous revision slot.");
   }
 
   function updateRevisionStatus(id: string, newConfidence: "Low" | "Medium" | "High") {
@@ -972,7 +990,8 @@ export default function App() {
     setRevEditForm({
       title: t.title,
       subject: t.subject,
-      confidence: t.confidence
+      confidence: t.confidence,
+      nextRevisionDue: t.nextRevisionDue
     });
   }
 
@@ -982,7 +1001,8 @@ export default function App() {
       ...t,
       title: revEditForm.title.trim(),
       subject: revEditForm.subject,
-      confidence: revEditForm.confidence as any
+      confidence: revEditForm.confidence as any,
+      nextRevisionDue: revEditForm.nextRevisionDue
     } : t));
     setEditingRevId(null);
     alert("Revision topic updated successfully.");
@@ -2455,7 +2475,7 @@ export default function App() {
                                 onChange={(e) => setRevEditForm({ ...revEditForm, title: e.target.value })}
                                 className="w-full rounded-xl border border-slate-300 p-2.5 bg-white text-slate-900 font-black text-sm"
                               />
-                              <div className="flex gap-3">
+                              <div className="flex flex-wrap items-center gap-3">
                                 <select
                                   value={revEditForm.subject}
                                   onChange={(e) => setRevEditForm({ ...revEditForm, subject: e.target.value })}
@@ -2472,6 +2492,15 @@ export default function App() {
                                   <option value="Medium">Medium</option>
                                   <option value="High">High</option>
                                 </select>
+                                <div className="flex items-center gap-1.5 bg-white p-1 rounded-xl border border-slate-300">
+                                  <span className="text-[10px] uppercase font-black px-2 text-[#6c757d]">Study Date:</span>
+                                  <input
+                                    type="date"
+                                    value={revEditForm.nextRevisionDue}
+                                    onChange={(e) => setRevEditForm({ ...revEditForm, nextRevisionDue: e.target.value })}
+                                    className="bg-transparent font-mono font-black text-slate-900 focus:outline-none pr-1"
+                                  />
+                                </div>
                               </div>
                               <div className="flex gap-2">
                                 <button onClick={saveEditedRevisionTopic} className="px-4 py-2 bg-[#0d6efd] text-white rounded-xl font-black">Save Updates</button>
@@ -2504,13 +2533,23 @@ export default function App() {
                               </div>
 
                           <div className="flex items-center gap-2 self-end sm:self-center shrink-0 flex-wrap">
-                            <button
-                              onClick={() => markRevised(topic.id)}
-                              className="px-3.5 py-1.5 bg-[#198754] text-white rounded-xl font-black text-xs shadow-sm hover:bg-[#157347] transition flex items-center gap-1"
-                              title="Mark successfully revised today"
-                            >
-                              <CheckCheck className="h-3.5 w-3.5" /> Mark Revised
-                            </button>
+                            {topic.historyBackup ? (
+                              <button
+                                onClick={() => undoMarkRevised(topic.id)}
+                                className="px-3 py-1.5 bg-[#ffc107] text-[#212529] rounded-xl font-black text-xs shadow-sm hover:bg-[#e0a800] transition flex items-center gap-1"
+                                title="Undo wrong revision mark"
+                              >
+                                <RotateCcw className="h-3.5 w-3.5" /> Undo Mark
+                              </button>
+                            ) : (
+                              <button
+                                onClick={() => markRevised(topic.id)}
+                                className="px-3.5 py-1.5 bg-[#198754] text-white rounded-xl font-black text-xs shadow-sm hover:bg-[#157347] transition flex items-center gap-1"
+                                title="Mark successfully revised today"
+                              >
+                                <CheckCheck className="h-3.5 w-3.5" /> Mark Revised
+                              </button>
+                            )}
                             <span className="text-xs font-black text-[#6c757d] ml-1 hidden sm:inline">Retention:</span>
                             <div className="flex gap-1 bg-white p-1 rounded-xl border border-slate-300 shadow-sm">
                               {(["Low", "Medium", "High"] as const).map((conf) => (
