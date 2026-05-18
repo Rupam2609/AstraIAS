@@ -142,6 +142,15 @@ type ThinkerProfile = {
   keyConcepts: Array<{ term: string; definition: string }>;
 };
 
+type SocioThinker = {
+  id: string;
+  name: string;
+  category: "Classical" | "Indian" | "Modern";
+  coreMethodology: string;
+  majorWorks: string[];
+  keyConcepts: Array<{ term: string; definition: string }>;
+};
+
 type RevisionTopic = {
   id: string;
   title: string;
@@ -584,7 +593,144 @@ export default function App() {
   const [viewingSavedMapsModal, setViewingSavedMapsModal] = useState(false);
 
   // Sociology Optional Studio State
-  const [socioThinkerTab, setSociothinkerTab] = useState<"durkheim" | "weber" | "marx" | "srinivas">("durkheim");
+  const initialSocioBank: SocioThinker[] = [
+    {
+      id: "soc-1",
+      name: "Émile Durkheim (1858–1917)",
+      category: "Classical",
+      coreMethodology: "Social Facts & Functionalism. Society is a reality sui generis that exercises coercive moral constraint over individual consciousness.",
+      majorWorks: ["The Division of Labour in Society (1893)", "The Rules of Sociological Method (1895)", "Suicide (1897)", "The Elementary Forms of the Religious Life (1912)"],
+      keyConcepts: [
+        { term: "Mechanical vs Organic Solidarity", definition: "Mechanical solidarity features repressive penal codes and shared conscience in simple societies. Organic solidarity features restitutive law and functional division of labor." },
+        { term: "Anomie", definition: "A state of normlessness where sudden economic or social shifts erode regulatory collective moral boundaries." }
+      ]
+    },
+    {
+      id: "soc-2",
+      name: "Max Weber (1864–1920)",
+      category: "Classical",
+      coreMethodology: "Interpretive Sociology (Verstehen) and Ideal Types. Understanding human agency and subjective meaning attached to social actions.",
+      majorWorks: ["The Protestant Ethic and the Spirit of Capitalism (1905)", "Economy and Society (1922)", "The Methodology of the Social Sciences"],
+      keyConcepts: [
+        { term: "Social Action Typology", definition: "Zweckrational (instrumental), Wertrational (value-rational), Affective (emotional), and Traditional action." },
+        { term: "Bureaucracy & Authority", definition: "Legal-rational authority grounded in impersonal rules. Warns of the 'Iron Cage' of inescapable rationalization." }
+      ]
+    },
+    {
+      id: "soc-3",
+      name: "Karl Marx (1818–1883)",
+      category: "Classical",
+      coreMethodology: "Historical Materialism & Dialectics. The economic base determines the societal superstructure; human history is propelled by class conflicts.",
+      majorWorks: ["Das Kapital (1867)", "The Communist Manifesto (1848)", "The German Ideology"],
+      keyConcepts: [
+        { term: "Theory of Alienation", definition: "Under capitalism, the worker is systematically alienated from the product, the act of work, their own species-being, and fellow workers." },
+        { term: "Class in itself vs for itself", definition: "Objective economic existence ('in itself') vs revolutionary collective awakening ('for itself')." }
+      ]
+    },
+    {
+      id: "soc-4",
+      name: "M.N. Srinivas & Indology",
+      category: "Indian",
+      coreMethodology: "Participant observation & Field-view. Refuted purely textual Indological views by conducting empirical village ethnographies.",
+      majorWorks: ["Religion and Society among the Coorgs of South India (1952)", "The Remembered Village (1976)", "Caste in Modern India and Other Essays"],
+      keyConcepts: [
+        { term: "Sanskritization", definition: "Process by which lower castes emulate the dietary and religious rituals of dominant upper castes to claim upward positional mobility." },
+        { term: "Dominant Caste", definition: "Numerical majority, agricultural land ownership, and high ritual status granting immense local political hegemony." }
+      ]
+    }
+  ];
+  const [socioThinkersList, setSocioThinkersList] = useState<SocioThinker[]>(() => getStored("upsc-socio-thinkers", initialSocioBank));
+  const [socioThinkerTab, setSociothinkerTab] = useState<string>("soc-1");
+  const [showSocioModal, setShowSocioModal] = useState(false);
+  const [editingSocioId, setEditingSocioId] = useState<string | null>(null);
+  const [socioForm, setSocioForm] = useState<{
+    name: string;
+    category: "Classical" | "Indian" | "Modern";
+    coreMethodology: string;
+    majorWorksStr: string;
+    keyConcepts: Array<{ term: string; definition: string }>;
+  }>({
+    name: "",
+    category: "Classical",
+    coreMethodology: "",
+    majorWorksStr: "",
+    keyConcepts: [{ term: "", definition: "" }]
+  });
+
+  function openAddSocioModal() {
+    setEditingSocioId(null);
+    setSocioForm({
+      name: "",
+      category: "Classical",
+      coreMethodology: "",
+      majorWorksStr: "Key Works & Studies",
+      keyConcepts: [{ term: "", definition: "" }]
+    });
+    setShowSocioModal(true);
+  }
+
+  function openEditSocioModal(s: SocioThinker) {
+    setEditingSocioId(s.id);
+    setSocioForm({
+      name: s.name,
+      category: s.category,
+      coreMethodology: s.coreMethodology,
+      majorWorksStr: s.majorWorks.join(", "),
+      keyConcepts: s.keyConcepts.length > 0 ? s.keyConcepts : [{ term: "", definition: "" }]
+    });
+    setShowSocioModal(true);
+  }
+
+  function saveSocioProfile() {
+    if (!socioForm.name.trim() || !socioForm.coreMethodology.trim()) {
+      alert("Thinker name and core methodology are required.");
+      return;
+    }
+    const works = socioForm.majorWorksStr.split(",").map(w => w.trim()).filter(Boolean);
+    const validConcepts = socioForm.keyConcepts.filter(c => c.term.trim() && c.definition.trim());
+
+    if (editingSocioId) {
+      setSocioThinkersList(prev => prev.map(s => s.id === editingSocioId ? {
+        ...s,
+        name: socioForm.name.trim(),
+        category: socioForm.category,
+        coreMethodology: socioForm.coreMethodology.trim(),
+        majorWorks: works.length > 0 ? works : ["Selected Works"],
+        keyConcepts: validConcepts
+      } : s));
+    } else {
+      const newS: SocioThinker = {
+        id: uid(),
+        name: socioForm.name.trim(),
+        category: socioForm.category,
+        coreMethodology: socioForm.coreMethodology.trim(),
+        majorWorks: works.length > 0 ? works : ["Selected Works"],
+        keyConcepts: validConcepts
+      };
+      setSocioThinkersList(prev => [newS, ...prev]);
+      setSociothinkerTab(newS.id);
+    }
+    setShowSocioModal(false);
+    alert(`Sociology thinker profile ${editingSocioId ? "updated" : "added"} successfully!`);
+  }
+
+  function removeSocioProfile(id: string) {
+    if (confirm("Are you sure you want to remove this Sociology thinker profile?")) {
+      setSocioThinkersList(prev => prev.filter(s => s.id !== id));
+      if (socioThinkerTab === id) {
+        const remaining = socioThinkersList.filter(s => s.id !== id);
+        setSociothinkerTab(remaining[0]?.id || "");
+      }
+      alert("Sociology thinker profile deleted.");
+    }
+  }
+
+  function addSocioConceptField() {
+    setSocioForm(prev => ({
+      ...prev,
+      keyConcepts: [...prev.keyConcepts, { term: "", definition: "" }]
+    }));
+  }
 
   // General Thinkers Studio State (With Add, Edit, Remove Ability)
   const [generalThinkerId, setGeneralThinkerId] = useState<string>("th-1");
@@ -1159,106 +1305,92 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#f8f9fa] text-[#212529] selection:bg-[#0d6efd] selection:text-white font-sans flex flex-col">
-      {/* Top Banner (Premium Bootstrap Light/Grey Base with Deep Blue & Dark Slate Accents) */}
+      {/* Top Universal Collapsible & Responsive Header */}
       <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/95 backdrop-blur-md shadow-sm">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-8 sm:py-4">
-          <div className="flex items-center gap-3.5">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#0d6efd] shadow-premium-btn ring-2 ring-[#0d6efd]/20 shrink-0">
-              <GraduationCap className="h-6 w-6 text-white font-black animate-pulse" />
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-8">
+          <div className="flex items-center gap-3 sm:gap-3.5">
+            <div className="flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-2xl bg-[#0d6efd] shadow-premium-btn ring-2 ring-[#0d6efd]/20 shrink-0">
+              <GraduationCap className="h-5 w-5 sm:h-6 sm:w-6 text-white font-black animate-pulse" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs uppercase tracking-[0.35em] text-[#0d6efd] font-black">Astra IAS</span>
-                <span className="rounded-full bg-[#212529] border border-[#212529] px-2.5 py-0.5 text-[10px] font-black text-white shadow-sm uppercase tracking-wider">
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                <span className="text-[10px] sm:text-xs uppercase tracking-[0.35em] text-[#0d6efd] font-black">Astra IAS</span>
+                <span className="rounded-full bg-[#212529] border border-[#212529] px-2 py-0.5 text-[9px] sm:text-[10px] font-black text-white shadow-sm uppercase tracking-wider">
                   AIR 1 Premium
                 </span>
               </div>
-              <h1 className="text-xl font-black text-[#212529] tracking-tight flex items-center gap-2">
-                UPSC Command Center
+              <h1 className="text-base sm:text-xl font-black text-[#212529] tracking-tight flex items-center gap-1.5 sm:gap-2 truncate max-w-[150px] sm:max-w-none">
+                UPSC Command
               </h1>
             </div>
           </div>
 
           {/* Quick Target Indicator & Navigation Toggle for Mobile */}
-          <div className="hidden items-center gap-4 lg:gap-6 md:flex">
-            <div className="flex items-center gap-2 rounded-2xl bg-[#cfe2ff] border border-[#9ec5fe] px-3 py-1.5 shadow-sm">
+          <div className="flex items-center gap-2 sm:gap-4 lg:gap-6">
+            <div className="hidden lg:flex items-center gap-2 rounded-2xl bg-[#cfe2ff] border border-[#9ec5fe] px-3 py-1.5 shadow-sm">
               <Target className="h-4 w-4 text-[#0d6efd]" />
               <span className="text-xs font-black text-[#084298]">Revision Sprints Active</span>
             </div>
 
-            <div className="text-right">
-              <p className="text-xs uppercase tracking-widest text-[#6c757d] font-bold flex items-center gap-1 justify-end">
-                <Flame className="h-3.5 w-3.5 text-[#ffc107] animate-bounce" /> Target Prelims
+            <div className="hidden sm:block text-right">
+              <p className="text-[10px] sm:text-xs uppercase tracking-widest text-[#6c757d] font-bold flex items-center gap-1 justify-end">
+                <Flame className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-[#ffc107] animate-bounce" /> Target Prelims
               </p>
-              <p className="text-sm font-black text-[#0d6efd] font-mono">
+              <p className="text-xs sm:text-sm font-black text-[#0d6efd] font-mono">
                 {countdown.days}d : {String(countdown.hours).padStart(2, "0")}h : {String(countdown.minutes).padStart(2, "0")}m
               </p>
             </div>
+
             <a
               href="#focus-timer"
               onClick={() => setActiveTab("dashboard")}
-              className="flex items-center gap-2 rounded-full bg-[#212529] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#0d6efd] shadow-premium-btn uppercase tracking-wider shrink-0"
+              className="hidden sm:flex items-center gap-1.5 sm:gap-2 rounded-full bg-[#212529] px-3 sm:px-4 py-1.5 sm:py-2 text-xs font-bold text-white transition hover:bg-[#0d6efd] shadow-premium-btn uppercase tracking-wider shrink-0"
             >
-              <Clock className="h-4 w-4 text-white" /> Pomodoro
+              <Clock className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-white shrink-0" /> <span className="hidden md:inline">Pomodoro</span>
             </a>
 
-            {/* Supabase Google Auth Button */}
+            {/* Supabase Auth Actions */}
             {isSupabaseConfigured ? (
               user ? (
-                <div className="flex items-center gap-2 bg-[#f8f9fa] border border-slate-300 rounded-full py-1 pl-3 pr-1.5 shadow-sm">
-                  <div className="flex items-center gap-1.5 max-w-[120px] truncate text-xs font-black text-[#212529]">
+                <div className="flex items-center gap-1.5 sm:gap-2 bg-[#f8f9fa] border border-slate-300 rounded-full py-1 pl-2.5 sm:pl-3 pr-1 sm:pr-1.5 shadow-sm">
+                  <div className="flex items-center gap-1 sm:gap-1.5 max-w-[80px] sm:max-w-[120px] truncate text-[11px] sm:text-xs font-black text-[#212529]">
                     <User className="h-3.5 w-3.5 text-[#0d6efd] shrink-0" />
                     <span className="truncate">{user.user_metadata?.full_name || user.email?.split("@")[0]}</span>
                   </div>
                   <button
                     onClick={signOutUser}
-                    className="p-1 rounded-full bg-[#f8d7da] text-[#842029] hover:bg-[#dc3545] hover:text-white transition"
+                    className="p-1 rounded-full bg-[#f8d7da] text-[#842029] hover:bg-[#dc3545] hover:text-white transition shrink-0"
                     title="Sign Out"
                   >
-                    <LogOut className="h-3.5 w-3.5" />
+                    <LogOut className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" />
                   </button>
                 </div>
               ) : (
                 <button
                   onClick={signInWithGoogle}
-                  className="flex items-center gap-2 bg-[#0d6efd] text-white font-black text-xs px-4 py-2 rounded-full shadow-premium-btn hover:bg-[#0b5ed7] transition shrink-0"
+                  className="flex items-center gap-1.5 sm:gap-2 bg-[#0d6efd] text-white font-black text-xs px-3 sm:px-4 py-1.5 sm:py-2 rounded-full shadow-premium-btn hover:bg-[#0b5ed7] transition shrink-0"
                 >
-                  <LogIn className="h-4 w-4 text-white" /> Sign in with Google
+                  <LogIn className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-white shrink-0" /> <span className="hidden sm:inline">Sign in with Google</span><span className="sm:hidden">Sign in</span>
                 </button>
               )
             ) : null}
-          </div>
 
-          <div className="flex items-center gap-2 md:hidden">
-            {isSupabaseConfigured && !user && (
+            {/* Mobile / Tablet Toggle Navigation Button */}
+            <div className="md:hidden">
               <button
-                onClick={signInWithGoogle}
-                className="flex items-center gap-1 bg-[#0d6efd] text-white font-black text-xs px-3 py-1.5 rounded-full shadow-sm"
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                className="p-2 rounded-xl border border-slate-300 bg-slate-50 text-slate-800 focus:outline-none hover:bg-slate-100 transition shadow-sm"
+                aria-label="Toggle navigation menu"
               >
-                <LogIn className="h-3.5 w-3.5" /> Sign in
+                {mobileMenuOpen ? <X className="h-5 w-5 sm:h-6 sm:w-6" /> : <Menu className="h-5 w-5 sm:h-6 sm:w-6" />}
               </button>
-            )}
-            {user && (
-              <button
-                onClick={signOutUser}
-                className="p-1.5 rounded-full bg-[#f8d7da] text-[#842029]"
-                title="Sign Out"
-              >
-                <LogOut className="h-4 w-4" />
-              </button>
-            )}
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-xl border border-slate-300 bg-white text-slate-800"
-            >
-              {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-            </button>
+            </div>
           </div>
         </div>
 
-        {/* Navigation Bar - 3 Distinct Navigation Clusters (Crisp Grey/White Clean Gradient Flow) */}
-        <div className={`border-t border-slate-200 bg-white px-4 sm:px-8 shadow-sm transition-all ${mobileMenuOpen ? 'block' : 'hidden md:block'}`}>
-          <nav className="mx-auto flex flex-col md:flex-row md:items-center justify-between py-2.5 overflow-x-auto scrollbar-none gap-4 font-bold text-xs sm:text-sm">
+        {/* Navigable Bar Clusters — Fully responsive and collapsible on mobile/tablet */}
+        <div className={`border-t border-slate-200 bg-white px-4 sm:px-8 shadow-sm transition-all duration-300 ${mobileMenuOpen ? 'max-h-[600px] py-3 opacity-100' : 'max-h-0 md:max-h-[100px] overflow-hidden opacity-0 md:opacity-100 md:py-0'}`}>
+          <nav className="mx-auto flex flex-col md:flex-row md:items-center justify-between py-1 sm:py-2.5 overflow-x-auto scrollbar-none gap-3 sm:gap-4 font-bold text-xs sm:text-sm">
             
             {/* Cluster 1: Core Execution & Daily Intel */}
             <div className="flex items-center space-x-1 sm:space-x-2 shrink-0 border-b md:border-b-0 md:border-r border-slate-200 pb-2 md:pb-0 pr-0 md:pr-4 w-full md:w-auto overflow-x-auto">
@@ -1473,6 +1605,66 @@ export default function App() {
                 <MetricCard label="Saved Briefs" value={String(savedAffairs.length)} hint="Current affairs bookmarked for recall" icon={Bookmark} borderCol="border-premium" />
                 <MetricCard label="Memory Mastery" value={`${masteredCards}/${flashcards.length}`} hint="Flashcards mastered in deck" icon={Sparkles} borderCol="border-premium" />
                 <MetricCard label="Active Sprint" value={timerRunning ? `${Math.ceil(focusLeft/60)}m left` : "Ready"} hint={`${focusMinutes} min deep work blocks`} icon={Clock} borderCol="border-premium" />
+              </div>
+
+              {/* Front Page Tasks & Schedule Summary */}
+              <div className="rounded-[2.5rem] border border-slate-200 bg-white p-6 sm:p-8 shadow-premium-card space-y-6">
+                <div className="flex items-center justify-between border-b border-slate-200 pb-4">
+                  <div>
+                    <span className="text-xs font-black uppercase tracking-[0.3em] text-[#0d6efd]">Daily Command</span>
+                    <h3 className="text-2xl font-black text-[#212529] mt-1 flex items-center gap-2">
+                      <ListTodo className="h-6 w-6 text-[#0d6efd]" /> Today's Study Tasks & Schedule
+                    </h3>
+                  </div>
+                  <button
+                    onClick={() => setActiveTab("tasks")}
+                    className="rounded-2xl bg-[#0d6efd] text-white px-5 py-2.5 font-black text-xs shadow-premium-btn hover:bg-[#0b5ed7] transition"
+                  >
+                    Manage Full Schedule
+                  </button>
+                </div>
+
+                <div className="grid gap-6 md:grid-cols-2">
+                  <div className="space-y-3 bg-[#f8f9fa] p-5 rounded-2xl border border-slate-200 shadow-inner">
+                    <h4 className="font-black text-sm uppercase text-[#6c757d] mb-2 flex items-center gap-1.5">
+                      <CheckCircle2 className="h-4 w-4 text-[#198754]" /> Priority Task Execution ({tasks.length})
+                    </h4>
+                    <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                      {tasks.map((task) => (
+                        <div key={task.id} className="p-3 bg-white rounded-xl border border-slate-200 flex items-center justify-between shadow-sm text-xs font-bold">
+                          <div className="flex items-center gap-2 truncate">
+                            <span className={`h-2.5 w-2.5 rounded-full shrink-0 ${task.status === 'Done' ? 'bg-[#198754]' : task.status === 'In progress' ? 'bg-[#ffc107]' : 'bg-[#6c757d]'}`} />
+                            <span className={`truncate ${task.status === 'Done' ? 'line-through text-slate-400' : 'text-[#212529]'}`}>{task.title}</span>
+                          </div>
+                          <span className={`px-2 py-0.5 rounded text-[10px] font-black shrink-0 ${task.priority === 'High' ? 'bg-[#f8d7da] text-[#842029]' : 'bg-slate-100 text-[#212529]'}`}>{task.priority}</span>
+                        </div>
+                      ))}
+                      {tasks.length === 0 && (
+                        <p className="text-xs text-slate-500 font-medium text-center py-6">No study tasks logged today.</p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="space-y-3 bg-[#f8f9fa] p-5 rounded-2xl border border-slate-200 shadow-inner">
+                    <h4 className="font-black text-sm uppercase text-[#6c757d] mb-2 flex items-center gap-1.5">
+                      <Clock className="h-4 w-4 text-[#ffc107]" /> Concurrent Study Blocks ({activities.length})
+                    </h4>
+                    <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                      {activities.map((act) => (
+                        <div key={act.id} className="p-3 bg-white rounded-xl border border-slate-200 flex items-center justify-between shadow-sm text-xs font-bold">
+                          <div>
+                            <span className="font-mono text-[#0d6efd] font-black mr-2">{act.start} - {act.end}</span>
+                            <span className="text-[#212529]">{act.title}</span>
+                          </div>
+                          <span className="bg-slate-100 px-2 py-0.5 rounded text-[10px] text-slate-600 font-mono">{act.category}</span>
+                        </div>
+                      ))}
+                      {activities.length === 0 && (
+                        <p className="text-xs text-slate-500 font-medium text-center py-6">No concurrent activity blocks scheduled.</p>
+                      )}
+                    </div>
+                  </div>
+                </div>
               </div>
 
               {/* Deep Work Timer & Daily Notes */}
@@ -2645,178 +2837,198 @@ export default function App() {
                 <p className="mt-2 text-[#6c757d] font-medium">Master the foundational paradigms of Paper 1 and Paper 2. Explore deep comparative breakdowns of classical thinkers, Indological methodologies, and empirical field studies.</p>
               </div>
 
-              {/* Thinker Selection Navigation */}
-              <div className="flex flex-wrap gap-3 border-b border-slate-300 pb-4">
-                {[
-                  { id: "durkheim", label: "Émile Durkheim (Functionalism)" },
-                  { id: "weber", label: "Max Weber (Interpretive Sociology)" },
-                  { id: "marx", label: "Karl Marx (Historical Materialism)" },
-                  { id: "srinivas", label: "M.N. Srinivas & Indian Thinkers" }
-                ].map((th) => (
-                  <button
-                    key={th.id}
-                    onClick={() => setSociothinkerTab(th.id as any)}
-                    className={`rounded-2xl px-6 py-3 text-sm font-black transition shadow-sm ${
-                      socioThinkerTab === th.id
-                        ? "bg-[#212529] text-white shadow-premium-btn-secondary font-black"
-                        : "bg-white border border-slate-300 text-[#212529] hover:bg-slate-100 font-medium"
-                    }`}
-                  >
-                    {th.label}
-                  </button>
-                ))}
+              {/* Thinker Selection Navigation (Dynamic from State) */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-300 pb-4">
+                <div className="flex flex-wrap gap-2 sm:gap-3">
+                  {socioThinkersList.map((th) => (
+                    <button
+                      key={th.id}
+                      onClick={() => setSociothinkerTab(th.id)}
+                      className={`rounded-2xl px-4 sm:px-6 py-2 sm:py-3 text-xs sm:text-sm font-black transition shadow-sm ${
+                        socioThinkerTab === th.id
+                          ? "bg-[#212529] text-white shadow-premium-btn-secondary font-black scale-[1.02]"
+                          : "bg-white border border-slate-300 text-[#212529] hover:bg-slate-100 font-medium"
+                      }`}
+                    >
+                      {th.name.split(" ")[0]} {th.name.split(" ")[1] || ""}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  onClick={openAddSocioModal}
+                  className="rounded-2xl bg-[#0d6efd] px-5 py-2.5 text-xs sm:text-sm font-black text-white hover:bg-[#0b5ed7] transition shadow-premium-btn flex items-center gap-2 shrink-0 self-start sm:self-center"
+                >
+                  <Plus className="h-4 w-4 shrink-0" /> Add Sociology Thinker
+                </button>
               </div>
 
               {/* Thinker Detailed Display Cards */}
-              <div className="rounded-[2.5rem] border border-slate-300 bg-white p-6 sm:p-8 shadow-premium-card space-y-6">
-                {socioThinkerTab === "durkheim" && (
-                  <div className="space-y-6">
-                    <div className="flex items-center justify-between border-b border-slate-200 pb-4">
+              {(() => {
+                const currentSocio = socioThinkersList.find(s => s.id === socioThinkerTab) || socioThinkersList[0] || initialSocioBank[0];
+                return (
+                  <div className="rounded-[2.5rem] border border-slate-300 bg-white p-6 sm:p-8 shadow-premium-card space-y-6">
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-slate-200 pb-4 gap-4">
                       <div>
                         <span className="rounded-full bg-[#cfe2ff] border border-[#9ec5fe] px-3 py-1 text-xs font-black text-[#084298] shadow-sm">
-                          Classical Functionalism
+                          {currentSocio.category} Paradigm
                         </span>
-                        <h3 className="mt-2 text-2xl font-black text-[#212529]">Émile Durkheim (1858–1917)</h3>
+                        <h3 className="mt-2 text-2xl sm:text-3xl font-black text-[#212529]">{currentSocio.name}</h3>
+                        <p className="text-xs font-black text-[#6c757d] mt-1">{currentSocio.coreMethodology}</p>
                       </div>
-                      <span className="font-mono text-xs font-bold text-[#6c757d]">Methodology: Social Facts</span>
+                      
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          onClick={() => openEditSocioModal(currentSocio)}
+                          className="rounded-xl bg-slate-100 hover:bg-[#cfe2ff] border border-slate-300 px-4 py-2 text-xs font-black text-[#212529] transition flex items-center gap-1.5 shadow-sm"
+                        >
+                          <Edit2 className="h-3.5 w-3.5 text-[#0d6efd]" /> Edit Profile
+                        </button>
+                        <button
+                          onClick={() => removeSocioProfile(currentSocio.id)}
+                          className="rounded-xl bg-[#f8d7da] hover:bg-[#f5c2c7] border border-[#f5c2c7] px-3 py-2 text-xs font-black text-[#842029] transition shadow-sm"
+                          title="Remove thinker"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </div>
-                    
-                    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                      <div className="rounded-2xl bg-[#f8f9fa] p-5 border border-slate-300 shadow-inner">
-                        <h4 className="text-base font-black text-[#0d6efd] mb-2">Division of Labour (1893)</h4>
-                        <p className="text-xs sm:text-sm text-[#212529] leading-relaxed font-serif font-medium">
-                          Examines the evolutionary transition of societies. <strong>Mechanical Solidarity</strong> features repressive laws and strong collective consciousness. <strong>Organic Solidarity</strong> emerges in complex industrial division of labor, bound by restitutive laws and interdependence.
-                        </p>
-                      </div>
 
-                      <div className="rounded-2xl bg-[#f8f9fa] p-5 border border-slate-300 shadow-inner">
-                        <h4 className="text-base font-black text-[#0d6efd] mb-2">The Rules of Sociological Method (1895)</h4>
-                        <p className="text-xs sm:text-sm text-[#212529] leading-relaxed font-serif font-medium">
-                          Defines <strong>Social Facts</strong> as ways of acting, thinking, and feeling external to the individual, endowed with coercive power over them. Must be treated as 'things' for objective empirical inquiry.
-                        </p>
-                      </div>
+                    <div className="rounded-2xl bg-[#f8f9fa] p-5 border border-slate-300 shadow-inner">
+                      <h4 className="text-xs font-black text-[#6c757d] uppercase tracking-widest mb-3 flex items-center gap-1.5">
+                        <BookA className="h-4 w-4 text-[#0d6efd]" /> Major Works
+                      </h4>
+                      <ul className="space-y-1 font-serif text-xs sm:text-sm text-[#212529] font-bold list-disc pl-4">
+                        {currentSocio.majorWorks.map((w, i) => <li key={i}>{w}</li>)}
+                      </ul>
+                    </div>
 
-                      <div className="rounded-2xl bg-[#f8f9fa] p-5 border border-slate-300 shadow-inner">
-                        <h4 className="text-base font-black text-[#0d6efd] mb-2">Le Suicide (1897)</h4>
-                        <p className="text-xs sm:text-sm text-[#212529] leading-relaxed font-serif font-medium">
-                          Groundbreaking empirical study proving suicide is not an individual psychological act but a social fact driven by two axes: Integration (Egoistic & Altruistic) and Regulation (Anomic & Fatalistic).
-                        </p>
+                    <div className="space-y-4 pt-4 border-t border-slate-200">
+                      <h4 className="text-sm font-black text-[#0d6efd] uppercase tracking-wider flex items-center gap-1.5">
+                        <BookKey className="h-4 w-4" /> Core Vocabulary & Key Concepts
+                      </h4>
+                      
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        {currentSocio.keyConcepts.map((c, i) => (
+                          <div key={i} className="rounded-2xl bg-[#f8f9fa] p-4 border border-slate-200 shadow-inner">
+                            <strong className="text-sm font-black text-[#212529] block mb-1">{c.term}</strong>
+                            <p className="text-xs text-[#6c757d] leading-normal font-serif font-medium">{c.definition}</p>
+                          </div>
+                        ))}
                       </div>
                     </div>
                   </div>
-                )}
+                );
+              })()}
 
-                {socioThinkerTab === "weber" && (
-                  <div className="space-y-6">
-                    <div className="flex items-center justify-between border-b border-slate-200 pb-4">
+              {/* Sociology Thinker Modal */}
+              {showSocioModal && (
+                <div className="fixed inset-0 z-50 bg-[#212529]/80 p-4 backdrop-blur-sm flex flex-col items-center justify-center overflow-y-auto animate-reveal">
+                  <div className="max-w-2xl w-full rounded-3xl border border-slate-300 bg-white p-6 sm:p-8 shadow-premium-card space-y-4 my-8">
+                    <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+                      <h3 className="text-xl font-black text-[#212529] flex items-center gap-2">
+                        <Users className="h-5 w-5 text-[#0d6efd]" /> {editingSocioId ? "Edit Sociology Thinker" : "Add Sociology Thinker"}
+                      </h3>
+                      <button onClick={() => setShowSocioModal(false)} className="text-slate-400 hover:text-slate-900 font-bold text-lg">✕</button>
+                    </div>
+
+                    <div className="space-y-3 font-medium text-xs sm:text-sm">
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <div>
+                          <label className="text-xs font-black uppercase text-[#6c757d] mb-1 block">Thinker Name</label>
+                          <input
+                            type="text"
+                            placeholder="E.g., Talcott Parsons"
+                            value={socioForm.name}
+                            onChange={(e) => setSocioForm({ ...socioForm, name: e.target.value })}
+                            className="w-full rounded-xl border border-slate-300 bg-[#f8f9fa] p-3 font-black text-[#212529] focus:outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-xs font-black uppercase text-[#6c757d] mb-1 block">Category</label>
+                          <select
+                            value={socioForm.category}
+                            onChange={(e) => setSocioForm({ ...socioForm, category: e.target.value as any })}
+                            className="w-full rounded-xl border border-slate-300 bg-[#f8f9fa] p-3 font-black text-[#0d6efd] focus:outline-none"
+                          >
+                            <option value="Classical">Classical</option>
+                            <option value="Indian">Indian</option>
+                            <option value="Modern">Modern</option>
+                          </select>
+                        </div>
+                      </div>
+
                       <div>
-                        <span className="rounded-full bg-[#fff3cd] border border-[#ffecb5] px-3 py-1 text-xs font-black text-[#664d03] shadow-sm">
-                          Interpretive Sociology
-                        </span>
-                        <h3 className="mt-2 text-2xl font-black text-[#212529]">Max Weber (1864–1920)</h3>
-                      </div>
-                      <span className="font-mono text-xs font-bold text-[#6c757d]">Methodology: Verstehen & Ideal Types</span>
-                    </div>
-
-                    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                      <div className="rounded-2xl bg-[#f8f9fa] p-5 border border-slate-300 shadow-inner">
-                        <h4 className="text-base font-black text-[#664d03] mb-2">Verstehen & Social Action</h4>
-                        <p className="text-xs sm:text-sm text-[#212529] leading-relaxed font-serif font-medium">
-                          Defines sociology as the interpretive understanding of social action. Typology includes: <strong>Zweckrational</strong> (instrumental rational), <strong>Wertrational</strong> (value rational), Affective, and Traditional action.
-                        </p>
+                        <label className="text-xs font-black uppercase text-[#6c757d] mb-1 block">Core Methodology Overview</label>
+                        <textarea
+                          rows={2}
+                          placeholder="E.g., Structural Functionalism & AGIL Model..."
+                          value={socioForm.coreMethodology}
+                          onChange={(e) => setSocioForm({ ...socioForm, coreMethodology: e.target.value })}
+                          className="w-full rounded-xl border border-slate-300 bg-[#f8f9fa] p-3 text-[#212529] font-serif focus:outline-none resize-none font-medium"
+                        />
                       </div>
 
-                      <div className="rounded-2xl bg-[#f8f9fa] p-5 border border-slate-300 shadow-inner">
-                        <h4 className="text-base font-black text-[#664d03] mb-2">The Protestant Ethic & Spirit of Capitalism</h4>
-                        <p className="text-xs sm:text-sm text-[#212529] leading-relaxed font-serif font-medium">
-                          Demonstrates how Calvinist religious doctrines (predestination and worldly asceticism) acted as the necessary psychological catalyst to birth modern Western rational capitalism.
-                        </p>
-                      </div>
-
-                      <div className="rounded-2xl bg-[#f8f9fa] p-5 border border-slate-300 shadow-inner">
-                        <h4 className="text-base font-black text-[#664d03] mb-2">Bureaucracy & The Iron Cage</h4>
-                        <p className="text-xs sm:text-sm text-[#212529] leading-relaxed font-serif font-medium">
-                          Constructs the 'Ideal Type' of legal-rational bureaucracy (meritocracy, impersonality, hierarchy). Warns that relentless rationalization traps humanity in an inescapable 'Iron Cage' of efficiency.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {socioThinkerTab === "marx" && (
-                  <div className="space-y-6">
-                    <div className="flex items-center justify-between border-b border-slate-200 pb-4">
                       <div>
-                        <span className="rounded-full bg-[#f8d7da] border border-[#f5c2c7] px-3 py-1 text-xs font-black text-[#842029] shadow-sm">
-                          Historical Materialism
-                        </span>
-                        <h3 className="mt-2 text-2xl font-black text-[#212529]">Karl Marx (1818–1883)</h3>
+                        <label className="text-xs font-black uppercase text-[#6c757d] mb-1 block">Major Works (Comma separated)</label>
+                        <input
+                          type="text"
+                          placeholder="E.g., The Structure of Social Action, The Social System"
+                          value={socioForm.majorWorksStr}
+                          onChange={(e) => setSocioForm({ ...socioForm, majorWorksStr: e.target.value })}
+                          className="w-full rounded-xl border border-slate-300 bg-[#f8f9fa] p-3 text-[#212529] focus:outline-none"
+                        />
                       </div>
-                      <span className="font-mono text-xs font-bold text-[#6c757d]">Methodology: Dialectical Materialism</span>
+
+                      <div className="space-y-2 pt-2 border-t border-slate-200">
+                        <div className="flex items-center justify-between">
+                          <label className="text-xs font-black uppercase text-[#0d6efd]">Key Vocabulary & Definitions</label>
+                          <button
+                            type="button"
+                            onClick={addSocioConceptField}
+                            className="text-xs font-black text-[#0d6efd] hover:underline flex items-center gap-1"
+                          >
+                            <Plus className="h-3 w-3" /> Add Vocabulary Pair
+                          </button>
+                        </div>
+
+                        {socioForm.keyConcepts.map((concept, idx) => (
+                          <div key={idx} className="grid gap-2 sm:grid-cols-3 bg-[#f8f9fa] p-2.5 rounded-xl border border-slate-200 shadow-inner">
+                            <input
+                              type="text"
+                              placeholder="Key Term"
+                              value={concept.term}
+                              onChange={(e) => {
+                                const newC = [...socioForm.keyConcepts];
+                                newC[idx].term = e.target.value;
+                                setSocioForm({ ...socioForm, keyConcepts: newC });
+                              }}
+                              className="rounded-lg border border-slate-300 bg-white p-2 text-xs font-black text-[#212529] focus:outline-none"
+                            />
+                            <input
+                              type="text"
+                              placeholder="Precise Definition"
+                              value={concept.definition}
+                              onChange={(e) => {
+                                const newC = [...socioForm.keyConcepts];
+                                newC[idx].definition = e.target.value;
+                                setSocioForm({ ...socioForm, keyConcepts: newC });
+                              }}
+                              className="sm:col-span-2 rounded-lg border border-slate-300 bg-white p-2 text-xs font-serif text-[#212529] focus:outline-none font-medium"
+                            />
+                          </div>
+                        ))}
+                      </div>
                     </div>
 
-                    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                      <div className="rounded-2xl bg-[#f8f9fa] p-5 border border-slate-300 shadow-inner">
-                        <h4 className="text-base font-black text-[#842029] mb-2">Historical Materialism</h4>
-                        <p className="text-xs sm:text-sm text-[#212529] leading-relaxed font-serif font-medium">
-                          The economic base (forces and relations of production) determines the societal superstructure (laws, politics, religion). History is the continuous progression of class struggles over economic resources.
-                        </p>
-                      </div>
-
-                      <div className="rounded-2xl bg-[#f8f9fa] p-5 border border-slate-300 shadow-inner">
-                        <h4 className="text-base font-black text-[#842029] mb-2">Theory of Alienation</h4>
-                        <p className="text-xs sm:text-sm text-[#212529] leading-relaxed font-serif font-medium">
-                          Under capitalism, the worker is systematically alienated across four dimensions: from the Product, from the Act of production, from their own Species-being (human creativity), and from Fellow workers.
-                        </p>
-                      </div>
-
-                      <div className="rounded-2xl bg-[#f8f9fa] p-5 border border-slate-300 shadow-inner">
-                        <h4 className="text-base font-black text-[#842029] mb-2">Class in Itself vs For Itself</h4>
-                        <p className="text-xs sm:text-sm text-[#212529] leading-relaxed font-serif font-medium">
-                          A class exists objectively in economic terms ('in itself'), but revolutionary transformation requires the subjective awakening of collective class consciousness ('for itself').
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {socioThinkerTab === "srinivas" && (
-                  <div className="space-y-6">
-                    <div className="flex items-center justify-between border-b border-slate-200 pb-4">
-                      <div>
-                        <span className="rounded-full bg-[#d1e7dd] border border-[#badbcc] px-3 py-1 text-xs font-black text-[#0f5132] shadow-sm">
-                          Indian Sociology & Fieldwork
-                        </span>
-                        <h3 className="mt-2 text-2xl font-black text-[#212529]">M.N. Srinivas & Indology</h3>
-                      </div>
-                      <span className="font-mono text-xs font-bold text-[#6c757d]">Methodology: Field-View & Sanskritization</span>
-                    </div>
-
-                    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                      <div className="rounded-2xl bg-[#f8f9fa] p-5 border border-slate-300 shadow-inner">
-                        <h4 className="text-base font-black text-[#0f5132] mb-2">Sanskritization</h4>
-                        <p className="text-xs sm:text-sm text-[#212529] leading-relaxed font-serif font-medium">
-                          Positional mobility where lower castes emulate the ideology, dietary rituals (vegetarianism), and lifestyle of dominant higher castes to achieve upward mobility within the static caste hierarchy.
-                        </p>
-                      </div>
-
-                      <div className="rounded-2xl bg-[#f8f9fa] p-5 border border-slate-300 shadow-inner">
-                        <h4 className="text-base font-black text-[#0f5132] mb-2">Dominant Caste</h4>
-                        <p className="text-xs sm:text-sm text-[#212529] leading-relaxed font-serif font-medium">
-                          Defined by three core attributes: numerical majority in a village, ownership of agricultural land, and high ritual status. Exercises immense political and economic hegemony over local panchayats.
-                        </p>
-                      </div>
-
-                      <div className="rounded-2xl bg-[#f8f9fa] p-5 border border-slate-300 shadow-inner">
-                        <h4 className="text-base font-black text-[#0f5132] mb-2">Book-View vs Field-View</h4>
-                        <p className="text-xs sm:text-sm text-[#212529] leading-relaxed font-serif font-medium">
-                          Srinivas rejected the Indological 'Book-view' of G.S. Ghurye (studying India through ancient scriptures) in favor of intensive empirical participant observation ('Field-view') among rural Coorg communities.
-                        </p>
-                      </div>
+                    <div className="pt-4 border-t border-slate-200 flex justify-end gap-3 font-black">
+                      <button onClick={() => setShowSocioModal(false)} className="rounded-xl px-5 py-2.5 text-[#6c757d] hover:text-[#212529] border border-slate-300 bg-white">Cancel</button>
+                      <button onClick={saveSocioProfile} className="rounded-xl bg-[#0d6efd] px-6 py-2.5 text-white hover:bg-[#0b5ed7] shadow-premium-btn font-black">
+                        Save Sociology Thinker
+                      </button>
                     </div>
                   </div>
-                )}
-              </div>
+                </div>
+              )}
             </div>
           )}
 
